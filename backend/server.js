@@ -38,9 +38,10 @@ class AgriSmartServer {
   constructor() {
     this.app = express();
     this.server = http.createServer(this.app);
+    this.corsOptions = this.createCorsOptions();
     this.io = socketIO(this.server, {
       cors: {
-        origin: config.security.corsOrigins,
+        origin: this.corsOptions.origin,
         methods: ['GET', 'POST'],
         credentials: true
       }
@@ -90,10 +91,89 @@ class AgriSmartServer {
     }
   }
 
+  isOriginAllowed(origin) {
+    if (!origin) return true;
+    if (config.app.env === 'development' || process.env.NODE_ENV === 'development') {
+      return true;
+    }
+
+    const normalizeOrigin = (val) => {
+      if (!val) return null;
+      const trimmed = val.trim().replace(/\/+$/, '');
+      if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        return trimmed;
+      }
+      return `https://${trimmed}`;
+    };
+
+    const allowedOrigins = new Set(
+      [
+        process.env.FRONTEND_URL,
+        'http://localhost:3030',
+        'http://localhost:5173',
+        'http://localhost:3000',
+        'http://localhost:8080',
+        ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : [])
+      ]
+        .map(normalizeOrigin)
+        .filter(Boolean)
+    );
+
+    const normalizedRequestOrigin = normalizeOrigin(origin);
+    if (allowedOrigins.has(normalizedRequestOrigin)) {
+      return true;
+    }
+
+    // Allow Render frontend/preview origins unless explicitly disabled
+    if (process.env.ALLOW_ONRENDER_ORIGINS !== 'false') {
+      try {
+        const parsed = new URL(normalizedRequestOrigin);
+        if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.onrender.com')) {
+          return true;
+        }
+      } catch (_) {
+        // Ignore malformed origin
+      }
+    }
+
+    return false;
+  }
+
+  createCorsOptions() {
+    return {
+      origin: (origin, callback) => {
+        if (this.isOriginAllowed(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error('Not allowed by CORS'));
+        }
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Requested-With',
+        'Accept',
+        'x-language',
+        'Accept-Language',
+        'X-App-Language',
+        'x-app-language'
+      ],
+      exposedHeaders: ['X-Total-Count', 'X-Page', 'X-Per-Page'],
+      maxAge: 86400 // 24 hours
+    };
+  }
+
   async connectMongoDB() {
     const maxRetries = 3;
     let retries = 0;
     const mongoURI = config.database.mongodbUri;
+
+    if (config.app.env === 'production' && !process.env.MONGODB_URI) {
+      logger.warn('⚠️ MONGODB_URI is not set in production; starting with fallback data (database-backed features limited)');
+      return null;
+    }
     
     while (retries < maxRetries) {
       try {
@@ -143,11 +223,11 @@ class AgriSmartServer {
         if (retries === maxRetries) {
           logger.error('❌ FATAL: Could not connect to MongoDB after maximum retries');
           
-          if (config.app.env === 'production') {
-            logger.error('❌ Production environment requires MongoDB. Exiting.');
+          if (config.app.env === 'production' && process.env.REQUIRE_MONGODB === 'true') {
+            logger.error('❌ Production environment requires MongoDB (REQUIRE_MONGODB=true). Exiting.');
             process.exit(1);
           } else {
-            logger.warn('⚠️ Development mode: Continuing without MongoDB (features will be limited)');
+            logger.warn('⚠️ Continuing without MongoDB (database-backed features will be limited; using fallback data)');
             return null;
           }
         }
@@ -219,6 +299,8 @@ class AgriSmartServer {
   }
 
   initializeMiddlewares() {
+    this.app.set('trust proxy', 1);
+
     this.app.use(helmet({
       contentSecurityPolicy: {
         directives: {
@@ -232,43 +314,9 @@ class AgriSmartServer {
       }
     }));
 
-    const allowedOrigins = [
-      process.env.FRONTEND_URL || 'http://localhost:3030',
-      'http://localhost:5173', // Vite default
-      'http://localhost:3000', // React default
-      'http://localhost:8080', // Alternative port
-      ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : [])
-    ];
-    
-    const corsOptions = {
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        
-        if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
-          callback(null, true);
-        } else {
-          callback(new Error('Not allowed by CORS'));
-        }
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-      allowedHeaders: [
-        'Content-Type',
-        'Authorization',
-        'X-Requested-With',
-        'Accept',
-        'x-language',
-        'Accept-Language',
-        'X-App-Language',
-        'x-app-language'
-      ],
-      exposedHeaders: ['X-Total-Count', 'X-Page', 'X-Per-Page'],
-      maxAge: 86400 // 24 hours
-    };
+    this.app.use(cors(this.corsOptions));
 
-    this.app.use(cors(corsOptions));
-
-    this.app.options('*', cors(corsOptions));
+    this.app.options('*', cors(this.corsOptions));
 
     const rateLimit = require('express-rate-limit');
     const isDev = config.app.env === 'development' || process.env.NODE_ENV === 'development';

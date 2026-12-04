@@ -1,6 +1,7 @@
 import axios from 'axios';
 import logger from './logger';
 import { getStoredLocation } from './realtimeLocation';
+import { getApiBaseUrl, getHealthCheckUrl } from '../utils/apiConfig';
 
 const AUTH_EXPIRED_EVENT = 'auth:expired';
 
@@ -29,7 +30,7 @@ export const getApiErrorMessage = (errorLike, fallback = 'Something went wrong. 
 };
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: getApiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
@@ -197,10 +198,7 @@ api.interceptors.response.use(
 
 export const checkApiHealth = async () => {
   try {
-    const healthUrl = import.meta.env.VITE_API_URL
-      ? `${import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '')}/api/health`
-      : '/api/health';
-    const response = await axios.get(healthUrl, { timeout: 8000 });
+    const response = await axios.get(getHealthCheckUrl(), { timeout: 8000 });
     return response.data;
   } catch (error) {
     throw new Error('API server is not responding');

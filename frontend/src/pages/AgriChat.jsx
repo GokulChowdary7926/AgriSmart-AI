@@ -27,6 +27,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSnackbar } from 'notistack';
 import api, { getApiErrorMessage } from '../services/api';
 import logger from '../services/logger';
+import { getSocketBaseUrl } from '../utils/apiConfig';
 
 export default function AgriChat() {
   const { user } = useAuth();
@@ -113,7 +114,7 @@ export default function AgriChat() {
     let isMounted = true;
     
     try {
-      const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5001';
+      const socketUrl = getSocketBaseUrl();
       newSocket = io(socketUrl, {
         auth: { token },
         transports: ['websocket', 'polling'],

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import { io } from 'socket.io-client';
 import api from '../services/api';
 import logger from '../services/logger';
+import { getSocketBaseUrl } from '../utils/apiConfig';
 
 const ChatContext = createContext();
 
@@ -41,7 +42,7 @@ export const ChatProvider = ({ children }) => {
       socket.disconnect();
     }
 
-    const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5001';
+    const socketUrl = getSocketBaseUrl();
     const newSocket = io(socketUrl, {
       auth: { token },
       transports: ['websocket', 'polling'],

@@ -26,7 +26,6 @@
     "@google-cloud/text-to-speech": "^5.0.0",
     "@google-cloud/translate": "^7.0.0",
     "@google/generative-ai": "^0.2.1",
-    "@tensorflow/tfjs-node": "^4.22.0",
     "@turf/turf": "^6.5.0",
     "axios": "^1.4.0",
     "bcryptjs": "^2.4.3",
@@ -64,6 +63,9 @@
     "twilio": "^4.10.0",
     "uuid": "^9.0.0",
     "winston": "^3.19.0"
+  },
+  "optionalDependencies": {
+    "@tensorflow/tfjs-node": "^4.22.0"
   },
   "devDependencies": {
     "eslint": "^8.45.0",

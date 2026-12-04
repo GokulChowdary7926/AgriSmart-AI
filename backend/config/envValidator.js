@@ -34,7 +34,10 @@ const validateEnvironment = () => {
     MONGODB_URI: {
       validate: (val) => {
         if (!isProduction) return true;
-        return !!val && /^mongodb(\+srv)?:\/\//.test(String(val));
+        if (!val || !String(val).trim()) {
+          return process.env.REQUIRE_MONGODB !== 'true';
+        }
+        return /^mongodb(\+srv)?:\/\//.test(String(val).trim());
       },
       error: 'MONGODB_URI must be a valid mongodb URI in production'
     },
