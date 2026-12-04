@@ -183,7 +183,7 @@ class AgriSmartServer {
           maxPoolSize: 10,
           minPoolSize: 5,
           socketTimeoutMS: 45000,
-          serverSelectionTimeoutMS: 5000,
+          serverSelectionTimeoutMS: 15000,
           family: 4,
           heartbeatFrequencyMS: 10000,
           retryWrites: true,

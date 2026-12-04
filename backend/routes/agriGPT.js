@@ -87,8 +87,8 @@ router.get('/health', async (req, res) => {
             const result = await resilientHttpClient.request({
               serviceName: 'health-google-ai',
               method: 'get',
-              url: 'https://generativelanguage.googleapis.com',
-              timeout: 3000
+              url: `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+              timeout: 5000
             });
             if (!result.success) throw new Error(result.error?.message || 'offline');
             return { status: 'online' };
