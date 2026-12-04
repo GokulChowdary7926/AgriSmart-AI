@@ -173,6 +173,19 @@ api.interceptors.response.use(
     }
     
     if (error.response.status >= 500) {
+      if (error.response.status === 503) {
+        const message = getApiErrorMessage(
+          error.response.data,
+          'Service temporarily unavailable. Please try again later.'
+        );
+        return Promise.reject({
+          ...(typeof error.response.data === 'object' ? error.response.data : {}),
+          success: false,
+          message,
+          isServerError: true,
+          statusCode: 503
+        });
+      }
       return Promise.reject({
         success: false,
         error: { code: 'INTERNAL_ERROR', message: 'Server error. Please try again later.' },

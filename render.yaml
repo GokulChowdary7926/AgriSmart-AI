@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: ALLOW_ONRENDER_ORIGINS
         value: "true"
+      - key: ALLOW_MISSING_MONGODB
+        value: "true"
       - key: MONGODB_URI
         sync: false
       - key: OPENWEATHER_API_KEY

@@ -1,8 +1,9 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const logger = require('../utils/logger');
 const { sendPasswordResetEmail, sendVerificationEmail } = require('../utils/emailService');
-const { badRequest, unauthorized, notFound, serverError, ok } = require('../utils/httpResponses');
+const { badRequest, unauthorized, notFound, serverError, serviceUnavailable, ok } = require('../utils/httpResponses');
 
 class AuthController {
   static normalizeIndianPhone(phone) {
@@ -20,8 +21,20 @@ class AuthController {
     });
   }
 
+  static ensureDatabaseConnected(res) {
+    if (mongoose.connection.readyState !== 1) {
+      serviceUnavailable(
+        res,
+        'Database is not connected. Configure MONGODB_URI (MongoDB Atlas) on the backend to enable login and registration.'
+      );
+      return false;
+    }
+    return true;
+  }
+
   static async register(req, res) {
     try {
+      if (!AuthController.ensureDatabaseConnected(res)) return;
       const body = req.body || {};
       const { email, password, name, phone, username, language } = body;
       
@@ -159,6 +172,7 @@ class AuthController {
 
   static async login(req, res) {
     try {
+      if (!AuthController.ensureDatabaseConnected(res)) return;
       const body = req.body || {};
       const { email, phone, username, identifier, password } = body;
 

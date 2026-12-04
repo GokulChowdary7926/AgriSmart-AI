@@ -35,7 +35,7 @@ const validateEnvironment = () => {
       validate: (val) => {
         if (!isProduction) return true;
         if (!val || !String(val).trim()) {
-          return process.env.REQUIRE_MONGODB !== 'true';
+          return process.env.ALLOW_MISSING_MONGODB === 'true';
         }
         return /^mongodb(\+srv)?:\/\//.test(String(val).trim());
       },
