@@ -1,7 +1,7 @@
 
-const CACHE_NAME = 'krishi-mitra-v2';
+const CACHE_NAME = 'krishi-mitra-v3';
 const OFFLINE_URL = '/offline.html';
-const API_CACHE_NAME = 'krishi-mitra-api-v2';
+const API_CACHE_NAME = 'krishi-mitra-api-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -52,6 +52,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method !== 'GET') {
+    return;
+  }
   const url = new URL(request.url);
   
   if (url.pathname.startsWith('/api/')) {
